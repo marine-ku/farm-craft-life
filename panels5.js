@@ -11,10 +11,12 @@
     if (o || i) an = o || find(i); if (!an || !G.S.isl.includes(an)) return V.ranch(); o = an; const S = G.S, a = kind(o), id = base(o.k), fk = a.feed && Object.keys(a.feed)[0], y = C.yard(S, o), can = !a.still && !a.pet && a.out; let h = `<canvas class="stagec" id="an" width="640" height="360"></canvas><p>${hearts(Math.floor((o.love || 0) / 10))}${cname(o) ? `　${cname(o)}` : ''}</p><div class="goal"><span>${state(o)}</span>${o.pr ? `<span>${carry(o)}</span>` : ''}</div>`;
     if (a.feed && !o.y) h += `<div class="goal"><span>餌：${I[fk].n}×${a.feed[fk]}</span><span>所持 ${C.have(S, fk)}</span></div>`;
     if (!a.still && !a.pet) h += `<div class="goal"><span>${y.pen ? `牧場：${y.pen.list.length}マスに${y.pen.n}頭${y.wide ? '・広々' : ''}` : '囲いのない所にいます'}</span><span class="tools">${[...y.has].map((k) => ic(k)).join('')}</span></div>`;
+    if (a.pet) h += `<div class="goal"><span>${o.stay ? '家で待っています' : 'そばに行くと、ついて来ます'}</span>${btn(o.stay ? '一緒に行く' : '留守番を頼む', 'anstay', {}, 'alt')}</div>`;
     const no = can && (C.busy(S, o) || (C.full(S, id) ? `飼える数（${C.LIMIT(S, id)}頭）に達しています` : '')); h += can ? `<div class="btns fill">${btn(C.hatch(id) ? '雛を迎える' : '仔を迎える', 'open', { s: 'mate' }, 'red', !!no)}</div>${no ? `<p class="note">${no}${no.startsWith('懐き') ? `。◆${C.FOND / 10}つから、仔を迎えられます` : ''}。</p>` : ''}` : '';
     h += `<p class="note">${o.y ? '仔は餌が要りません。毎日撫でると、早く懐きます。' : `1日1回、撫でると懐きます。懐くほど、採れる量が増え、間隔も短くなります。${y.wide ? '広い牧場なので、さらに1割早くなっています。' : ''}`}</p><label class="f">名前<input type="text" id="anName" maxlength="8" value="${esc(o.n || '')}" placeholder="${a.n}"></label><div class="btns">${btn('名前をつける', 'anname', {}, 'alt')}${can ? btn('譲る', 'rehome', {}, 'alt') : ''}</div>`;
     return { t: esc(called(o)), back: 'ranch', b: h, after: () => G.spinUp('an', (c, t) => W3.showItem(c, o.k, 0.5 + Math.sin(t) * 0.6)) };
   };
+  A.anstay = () => { if (an.stay) delete an.stay; else an.stay = 1; Snd.play('tap'); G.toast(an.stay ? `${called(an)}は、家のまわりで待ちます` : `${called(an)}がついて来ます`); G.refresh(); };
   A.anname = () => { const v = $('anName').value.trim().slice(0, 8); if (v) an.n = v; else delete an.n; G.toast(v ? `「${v}」と名づけました` : '名前を外しました'); G.refresh(); };
   A.rehome = () => { const o = an; G.ask(`<h2>${esc(called(o))}を譲りますか？</h2><p>大切に飼ってくれる牧場へ譲り、${num(C.worth(G.S, o))}コインを受け取ります。元には戻せません。</p>`, '譲る', () => { const c = C.rehome(G.S, o); if (!c) return; Snd.play('coin'); G.toast(`${num(c)}コインを受け取りました`); W3.sync(); G.hud(); G.open('ranch'); }, o.k); };
 

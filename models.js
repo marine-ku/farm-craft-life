@@ -210,7 +210,11 @@
 
   // ---------- まとめて作る ----------
   const cache = new Map();
-  function geo(key) { let g = cache.get(key); if (!g) { const b = new B(), [f, ...a] = key.split('/'); M[f](b, ...a); g = b.build(); cache.set(key, g); } return g; }
+  // 「形の名前~色番号」：同じ形の、木の色をした所だけを別の色に塗る。明るさの差は残す
+  const HS = {}, woodAt = (a, i) => { col.setRGB(a.getX(i), a.getY(i), a.getZ(i)).getHSL(HS, T.SRGBColorSpace); return HS.h > 0.035 && HS.h < 0.118 && HS.s > 0.17 && HS.s < 0.62 && HS.l > 0.16 && HS.l < 0.8; };
+  const wood = (key) => { const g = geo(key).s; if (!g) return 0; const u = g.userData; if (u.wood == null) { const a = g.attributes.color; let n = 0; for (let i = 0; i < a.count; i++) n += woodAt(a, i); u.wood = n / a.count; } return u.wood; };
+  function tinted(g, c) { if (!g.s) return g; const o = new T.BufferGeometry(), a = g.s.attributes.color.clone(), to = new T.Color(D.COLORS[c].c), t = {}; to.getHSL(t, T.SRGBColorSpace); for (let i = 0; i < a.count; i++) if (woodAt(a, i)) { const k = Math.max(0.55, Math.min(1.4, HS.l / 0.45)); col.setHSL(t.h, t.s, Math.min(0.96, k > 1 ? t.l + (1 - t.l) * (k - 1) * 0.5 : t.l * k), T.SRGBColorSpace); a.setXYZ(i, col.r, col.g, col.b); } for (const k of ['position', 'normal', 'uv']) o.setAttribute(k, g.s.attributes[k]); o.setAttribute('color', a); o.setIndex(g.s.index); o.boundingBox = g.s.boundingBox; o.boundingSphere = g.s.boundingSphere; return Object.assign({}, g, { s: o }); }
+  function geo(key) { let g = cache.get(key); if (!g && key.includes('~')) { const [k, c] = key.split('~'); g = tinted(geo(k), c); cache.set(key, g); } if (!g) { const b = new B(), [f, ...a] = key.split('/'); M[f](b, ...a); g = b.build(); cache.set(key, g); } return g; }
 
-  window.Models = { B, geo, M, tone, eyes, blush, items, flower, flowersIn, place, prng, blend, cached, F, GL };
+  window.Models = { B, geo, M, tone, eyes, blush, items, flower, flowersIn, place, prng, blend, cached, wood, F, GL };
 })();
