@@ -1,0 +1,86 @@
+// 農園クラフトライフ：手で行う調理と加工（切る・混ぜる・炒める・煮る・焼く・注ぐ・挽く）、水槽と建物の画面
+(() => {
+  'use strict';
+  const { I, RMAP, FISH } = D, G = window.G, A = G.A, V = G.V, PI = Math.PI, { num, ic, nm, btn, cost } = G, { work, push, room, wood, need } = G.hw;
+  const pic = (g, k, x, y, s, r = 0) => { g.save(); g.translate(x, y); g.rotate(r); g.drawImage(W3.icon(k), -s / 2, -s / 2, s, s); g.restore(); };
+  const disc = (g, x, y, r, c, sy = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * sy, 0, 0, 7); g.fill(); };
+  const word = (g, t, y = 60, c = '#3a4a42') => { g.font = '700 30px "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif'; g.textAlign = 'center'; g.fillStyle = c; g.fillText(t, 300, y); };
+
+  // ---------- 調理の手順 ----------
+  const NAME = { cut: '切る', mix: '混ぜる', fry: '炒める', boil: '煮る', bake: '焼く', grill: '炙る', rice: '炊く', pour: '注ぐ' }, STAR = ['', 'まずまず', '上出来', '絶品'];
+  const stars = (n) => `<span class="stars" aria-label="出来ばえ3段階の${n}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
+  let ck = null;
+  function next() {
+    const s = ck.L[ck.i]; if (!s) { const r = C.cook(G.S, ck.id, ck.q.length ? ck.q.reduce((a, b) => a + b, 0) / ck.q.length : 0.7); if (r) r.msg = `${stars(r.star)}<br>${STAR[r.star]}${r.star > 2 ? '。1人前多くできました' : ''}${r.first ? '<br><span class="note">得意料理になりました。これからは1割高く売れます</span>' : ''}`; return r; }
+    const fin = () => { ck.i++; return next(); }, o = { from: 'cook', n: `${I[ck.id].n}　${ck.i + 1}/${ck.L.length} ${NAME[s]}`, verb: NAME[s], beat: 16, snd: 'step', fin };
+    if (s === 'mix') work(Object.assign(o, { drag: 'circle', turns: 5, sec: 3.2, tip: '器を指でくるくる回すか、ボタンを押し続けます', draw: drawMix })); else if (s === 'cut') work(Object.assign(o, cut())); else if (s === 'pour') work(Object.assign(o, pour())); else work(Object.assign(o, heat(s))); return 1;
+  }
+  const items = () => { const L = []; for (const k in RMAP[ck.id].ing) L.push(k === '_fish' ? 'aji' : k); return L; };
+  // 切る：印が真ん中に来たときに押す
+  function cut() {
+    const n = 5, L = items(); return { hits: 0, mk: 0, sp: 2.5, say: 0, tip: '白い印が中央の緑に来たときに、押します', auto: (dt, hold, w) => { w.mk += dt * w.sp; w.say = Math.max(0, w.say - dt); }, down: (w) => {
+      if (w.p >= 1) return; const a = 1 - Math.abs(Math.sin(w.mk)), q = a > 0.72 ? 1 : a > 0.42 ? 0.6 : 0.2; w.sc = (w.sc || 0) + q; w.hits++; w.lab = q === 1 ? 'きれいに切れました' : q > 0.5 ? 'よし' : '少しずれました'; w.say = 0.7; w.cut = 1; w.sp += 0.3; Snd.play('chop'); if (w.hits >= n) ck.q.push(w.sc / n); push(1 / n + 0.001);
+    }, draw: (g, w) => {
+      room(g); wood(g, 70, 210, 460, 300, '#e0b47a'); const k = L[Math.min(L.length - 1, Math.floor(w.p * L.length))]; pic(g, k, 300, 360, 270); g.strokeStyle = '#fff8'; g.lineWidth = 5; for (let i = 0; i < w.hits; i++) { g.beginPath(); g.moveTo(215 + i * 42, 250); g.lineTo(205 + i * 42, 470); g.stroke(); }
+      w.cut = Math.max(0, (w.cut || 0) - 0.09); const x = 215 + w.hits * 42, y = 190 + w.cut * 130; g.fillStyle = '#d5dde2'; g.beginPath(); g.moveTo(x - 8, y - 60); g.lineTo(x + 44, y - 60); g.lineTo(x + 44, y + 90); g.quadraticCurveTo(x, y + 110, x - 8, y + 130); g.fill(); g.fillStyle = '#fff9'; g.fillRect(x - 8, y - 60, 7, 180); wood(g, x - 2, y - 150, 40, 94, '#6d4a32');
+      g.fillStyle = '#e9e2d2'; g.beginPath(); g.roundRect(90, 540, 420, 34, 17); g.fill(); g.fillStyle = '#f0cf7a'; g.fillRect(180, 540, 240, 34); g.fillStyle = '#5fb46a'; g.fillRect(242, 540, 116, 34); disc(g, 300 + Math.sin(w.mk) * 194, 557, 21, '#fff'); g.lineWidth = 4; g.strokeStyle = '#3a4a42'; g.stroke(); if (w.say > 0) word(g, w.lab);
+    } };
+  }
+  const drawMix = (g, w) => { room(g); wood(g, 40, 470, 520, 60, '#c98f56'); disc(g, 300, 330, 210, '#c9d3d8', 0.92); disc(g, 300, 322, 190, '#f4f7f8', 0.9); const c = I[ck.id].m[1] || '#f0d8a0'; g.globalAlpha = 0.35 + w.p * 0.6; disc(g, 300, 330, 158, typeof c === 'string' && c[0] === '#' ? c : '#f0d8a0', 0.88); g.globalAlpha = 1; items().forEach((k, i, L) => { const t = w.a + i / L.length * PI * 2; g.globalAlpha = Math.max(0, 1 - w.p * 1.15); pic(g, k, 300 + Math.cos(t) * 88, 326 + Math.sin(t) * 76, 104); g.globalAlpha = 1; }); g.strokeStyle = '#fff7'; g.lineWidth = 6; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(300, 328, 46 + i * 36, w.a + i, w.a + i + 1.6); g.stroke(); } const x = 300 + Math.cos(w.a) * 100, y = 322 + Math.sin(w.a) * 84; g.strokeStyle = '#8a5a30'; g.lineWidth = 20; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 130, y - 190); g.stroke(); disc(g, x, y, 26, '#b98048', 0.8); };
+  // 火加減：押すと強く、離すと弱くなる。緑の範囲に保つ
+  function heat(s) {
+    const L = items(); return { drag: '', ht: 0.25, ok: 0, all: 0, c: 0.55, tip: '押すと火が強く、離すと弱くなります。緑の範囲を保ってください', auto: (dt, hold, w) => { w.ht = Math.max(0, Math.min(1, w.ht + (hold ? 0.5 : -0.38) * dt)); w.c = 0.55 + Math.sin(w.t * 0.8) * 0.16; const d = Math.abs(w.ht - w.c); w.in = d < 0.13; if (w.t > 1.2) { w.all += dt; if (w.in) w.ok += dt; else if (d < 0.22) w.ok += dt * 0.5; } const p = dt / (w.in ? 5.5 : 9); if (w.p + p >= 1 && !w.sent) { w.sent = 1; ck.q.push(Math.min(1, w.ok / Math.max(0.1, w.all) * 1.08)); } push(p); }, draw: (g, w) => {
+      room(g); const fl = 14 + w.ht * 54; for (let i = 0; i < 7; i++) { const x = 156 + i * 48, h = fl * (0.8 + Math.sin(w.t * 13 + i * 2) * 0.25); g.fillStyle = i % 2 ? '#ffb23a' : '#ff8432'; g.beginPath(); g.moveTo(x - 20, 560); g.quadraticCurveTo(x - 16, 560 - h, x, 548 - h * 1.5); g.quadraticCurveTo(x + 16, 560 - h, x + 20, 560); g.fill(); } g.fillStyle = '#5b5550'; g.fillRect(90, 560, 420, 22);
+      const jig = (i) => Math.sin(w.t * 9 + i * 2) * (2 + w.ht * 7), put = (y, r, sz) => L.forEach((k, i) => { const t = i / L.length * PI * 2 + 0.6; pic(g, k, 300 + (L.length > 1 ? Math.cos(t) * r : 0), y + (L.length > 1 ? Math.sin(t) * r * 0.55 : 0) + jig(i), sz, jig(i) * 0.02); });
+      if (s === 'bake') { g.fillStyle = '#c4714c'; g.beginPath(); g.roundRect(80, 150, 440, 390, [200, 200, 16, 16]); g.fill(); g.fillStyle = '#3a2620'; g.beginPath(); g.roundRect(140, 220, 320, 280, [150, 150, 8, 8]); g.fill(); g.globalAlpha = 0.25 + w.ht * 0.6; disc(g, 300, 430, 150, '#ff8a3a', 0.45); g.globalAlpha = 1; pic(g, ck.id, 300, 400 - w.p * 12, 150 + w.p * 70); g.fillStyle = '#8a7a6c'; g.fillRect(150, 474, 300, 12); }
+      else if (s === 'grill') { g.strokeStyle = '#4a4a4e'; g.lineWidth = 7; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(110 + i * 47, 380); g.lineTo(110 + i * 47, 490); g.stroke(); } g.strokeRect(96, 380, 408, 110); pic(g, L[0], 300, 380 + jig(0), 260); }
+      else if (s === 'fry') { g.strokeStyle = '#4a3a34'; g.lineWidth = 30; g.lineCap = 'round'; g.beginPath(); g.moveTo(470, 440); g.lineTo(610, 390); g.stroke(); disc(g, 300, 430, 200, '#3c4246', 0.5); disc(g, 300, 420, 180, '#565e64', 0.47); put(400, 90, 130); }
+      else { disc(g, 300, 520, 180, '#a8483a', 0.22); g.fillStyle = '#c8584a'; g.fillRect(120, 330, 360, 190); disc(g, 300, 330, 180, '#e07a68', 0.3); const c = I[ck.id].m[1]; disc(g, 300, 334, 160, s === 'rice' ? '#f4f1e6' : typeof c === 'string' && c[0] === '#' ? c : '#e8c890', 0.27); if (s === 'boil') put(326, 80, 84); for (let i = 0; i < 6; i++) { const q = (w.t * (0.6 + w.ht) + i * 0.37) % 1; g.strokeStyle = `rgba(255,255,255,${0.8 - q * 0.8})`; g.lineWidth = 4; g.beginPath(); g.arc(200 + (i * 67) % 210, 334 + (i % 3) * 14, 5 + q * 14, 0, 7); g.stroke(); } }
+      for (let i = 0; i < 3; i++) { const q = (w.t * 0.35 + i / 3) % 1; g.globalAlpha = (1 - q) * w.ht * 0.5; disc(g, 230 + i * 70 + Math.sin(w.t + i) * 14, 290 - q * 190, 26 + q * 30, '#fff'); } g.globalAlpha = 1;
+      const Y = (v) => 520 - v * 300; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(600, 205, 46, 330, 23); g.fill(); g.fillStyle = w.in ? '#5fb46a' : '#a9d3a4'; g.fillRect(604, Y(w.c + 0.13), 38, 78); g.fillStyle = '#e0632f'; g.beginPath(); g.moveTo(592, Y(w.ht)); g.lineTo(568, Y(w.ht) - 16); g.lineTo(568, Y(w.ht) + 16); g.fill(); g.fillRect(600, Y(w.ht) - 4, 46, 8); word(g, w.in ? 'ちょうどよい火加減です' : w.ht > w.c ? '火が強すぎます' : 'もう少し強く');
+    } };
+  }
+  // 注ぐ：線のところで離す
+  function pour() {
+    return { drag: '', lv: 0, tg: 0.62 + Math.random() * 0.22, tip: '押している間、注ぎます。点線のところで離してください', auto: (dt, hold, w) => { if (w.end) return; if (hold) { w.lv = Math.min(1.05, w.lv + dt * 0.3); w.on = 1; } if ((!hold && w.lv > 0.06) || w.lv >= 1.05) { w.end = 1; ck.q.push(Math.max(0.1, 1 - Math.max(0, Math.abs(w.lv - w.tg) - 0.02) * 6)); push(1.1); } }, draw: (g, w) => {
+      room(g); const c = I[ck.id].m[1] || '#f0d8a0', hold = !w.end && w.on && G.hw.held(); wood(g, 60, 560, 500, 40, '#c98f56'); g.fillStyle = 'rgba(214,236,244,.75)'; g.beginPath(); g.moveTo(190, 230); g.lineTo(410, 230); g.lineTo(385, 560); g.lineTo(215, 560); g.fill(); const y = 552 - w.lv * 310, e = (552 - y) / 330 * 25; g.fillStyle = c; g.beginPath(); g.moveTo(217 - e, y); g.lineTo(383 + e, y); g.lineTo(378, 552); g.lineTo(222, 552); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 7; g.beginPath(); g.moveTo(190, 230); g.lineTo(215, 560); g.lineTo(385, 560); g.lineTo(410, 230); g.stroke();
+      const ty = 552 - w.tg * 310; g.setLineDash([14, 10]); g.strokeStyle = '#e0632f'; g.lineWidth = 5; g.beginPath(); g.moveTo(170, ty); g.lineTo(430, ty); g.stroke(); g.setLineDash([]); if (hold) { g.fillStyle = c; g.fillRect(292, 130, 16, y - 130); } g.save(); g.translate(330, 120); g.rotate(hold ? -0.5 : 0); g.fillStyle = '#c8584a'; g.beginPath(); g.roundRect(-20, -70, 170, 120, 26); g.fill(); g.restore();
+    } };
+  }
+  const best = (id) => (G.S.ck[id] ? stars(G.S.ck[id]) : '');
+  V.cook = () => {
+    const S = G.S, q = need('s_kama'); if (q) return { t: '調理', back: 'menu', b: q }; let lk = 0; const L = C.dishes().filter((r) => r.lv <= S.lv || ++lk <= 3).sort((a, b) => (a.lv > S.lv) - (b.lv > S.lv) || C.canMake(S, b) - C.canMake(S, a) || b.lv - a.lv);
+    return { t: '調理', back: 'menu', b: `<p class="note">切り方や火加減で、出来ばえが変わります。「絶品」にすると1人前多くでき、その料理は以後1割高く売れます。得意料理 ${Object.values(S.ck).filter((n) => n > 2).length}/${C.dishes().length}</p>` + L.map((r) => { const ok = S.lv >= r.lv; return `<div class="row ${ok ? '' : 'lock'}">${ic(r.id)}<div class="t"><b>${I[r.id].n} ${best(r.id)}</b>${ok ? cost(r.ing) : `<small>レベル${r.lv}で作れます</small>`}${ok ? `<small>${C.steps(r.id).map((s) => NAME[s]).join(' → ')}</small>` : ''}</div>${ok ? btn('調理する', 'ckgo', { k: r.id }, 'red', !C.canMake(S, r)) : ''}</div>`; }).join('') };
+  };
+  A.ckgo = (d) => { ck = { id: d.k, L: C.steps(d.k), i: 0, q: [] }; next(); };
+
+  // ---------- 手での加工（挽く・攪拌する・搾る） ----------
+  const PROC = { mill: ['s_usu', '石臼を挽く', '挽く', '臼を指でくるくる回すか、ボタンを押し続けます'], churn: ['s_milk', '乳を攪拌する', '攪拌する', '桶を指でくるくる回すか、ボタンを押し続けます'], press: ['s_bin', '搾って詰める', '搾る', '圧搾機の取っ手を指で回すか、ボタンを押し続けます'] };
+  for (const p in PROC) V[p] = () => { const S = G.S, [st, t] = PROC[p], q = need(st); if (q) return { t, back: 'menu', b: q }; const L = C.recipesOf(S, st).filter((r) => r.lv <= S.lv).sort((a, b) => C.canMake(S, b) - C.canMake(S, a)); return { t, b: `<p class="note">その場で仕上がります。5つまとめて作ると、1回分おまけが付きます。</p>` + L.map((r) => { const can = C.canMake(S, r), five = Object.keys(r.ing).every((k) => C.ingHave(S, k) >= r.ing[k] * 5); return `<div class="row">${ic(r.id)}<div class="t"><b>${I[r.id].n}${r.q > 1 ? ` ×${r.q}` : ''}</b>${cost(r.ing)}</div><div class="btns" style="margin:0;justify-content:flex-end;max-width:112px">${btn('作る', 'prgo', { p, k: r.id, n: 1 }, 'red', !can)}${five ? btn('5つ作る', 'prgo', { p, k: r.id, n: 5 }, 'alt') : ''}</div></div>`; }).join('') }; };
+  A.prgo = (d) => { const [, , verb, tip] = PROC[d.p], n = +d.n; work({ from: d.p, n: I[d.k].n, verb, tip, drag: 'circle', turns: 3 + n * 0.5, sec: 2.2 + n * 0.4, beat: 24, snd: 'step', draw: (g, w) => drawProc(g, w, d.p, d.k), fin: () => { const r = C.byHand(G.S, d.k, n); if (r && r.bonus) r.msg = '<span class="note">まとめて作ったので、1回分多くできました</span>'; return r; } }); };
+  function drawProc(g, w, p, k) {
+    const L = Object.keys(RMAP[k].ing), c = I[k].m[1] && I[k].m[1][0] === '#' ? I[k].m[1] : '#f0e0b8'; room(g); wood(g, 40, 500, 520, 60, '#c98f56'); const X = 300, Y = 300;
+    if (p === 'mill') { disc(g, X, Y + 26, 238, '#8f959c', 0.9); disc(g, X, Y + 6, 238, '#b3b8c0', 0.9); g.globalAlpha = 0.3 + w.p * 0.7; disc(g, X, Y + 6, 222, c, 0.9); g.globalAlpha = 1; disc(g, X, Y + 10, 178, '#9aa0a8', 0.9); disc(g, X, Y - 14, 178, '#cfd3d8', 0.9); g.strokeStyle = '#a7adb5'; g.lineWidth = 6; for (let i = 0; i < 8; i++) { const t = w.a + i * PI / 4; g.beginPath(); g.moveTo(X + Math.cos(t) * 60, Y - 14 + Math.sin(t) * 54); g.lineTo(X + Math.cos(t) * 165, Y - 14 + Math.sin(t) * 148); g.stroke(); } disc(g, X, Y - 14, 46, '#6b7078', 0.9); if (w.p < 0.85) pic(g, L[0], X, Y - 26, 88 * (1 - w.p * 0.7)); }
+    else { disc(g, X, Y + 10, 215, '#a87345', 0.92); disc(g, X, Y, 200, '#d8b07a', 0.92); disc(g, X, Y + 4, 178, p === 'press' ? '#f6efe0' : '#fffaf0', 0.92); g.globalAlpha = 0.25 + w.p * 0.7; disc(g, X, Y + 4, 178, c, 0.92); g.globalAlpha = Math.max(0, 1 - w.p); L.forEach((q, i) => { const t = w.a * 0.6 + i / L.length * PI * 2; pic(g, q, X + Math.cos(t) * 80, Y + Math.sin(t) * 72, 120 * (1 - w.p * 0.4)); }); g.globalAlpha = 1; g.strokeStyle = '#ffffff90'; g.lineWidth = 7; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(X, Y, 60 + i * 42, w.a + i * 2, w.a + i * 2 + 1.4); g.stroke(); } if (p === 'press') disc(g, X, Y - 6, 128, '#c08850cc', 0.92); }
+    const hx = X + Math.cos(w.a) * 140, hy = Y - 14 + Math.sin(w.a) * 124; g.strokeStyle = '#7d5230'; g.lineWidth = 20; g.lineCap = 'round'; if (p !== 'mill') { g.beginPath(); g.moveTo(X, Y - 6); g.lineTo(hx, hy); g.stroke(); } g.lineWidth = 26; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx, hy - 76); g.stroke(); disc(g, hx, hy - 78, 20, '#a87345');
+  }
+  Object.assign(G.HW, { s_kama: ['cook', '自分で調理する', '切る、火加減を見るなど、手順ごとに調理します。出来ばえがよいと多くできます。', '時間をかけて作る'], s_usu: ['mill', '自分で挽く', '臼を回すと、その場で仕上がります。', '時間をかけて挽く'], s_milk: ['churn', '自分で攪拌する', '桶をかき回すと、その場で仕上がります。', '時間をかけて作る'], s_bin: ['press', '自分で搾る', '取っ手を回すと、その場で瓶に詰められます。', '時間をかけて作る'] });
+
+  // ---------- 水槽 ----------
+  let tk = null;
+  V.tank = ({ o }) => { if (o) tk = o; o = tk; const S = G.S, fi = o.fi || [], L = Object.keys(S.bag).filter((k) => FISH[k]).sort((a, b) => FISH[b].rare - FISH[a].rare); return { t: '大きな水槽', b: `<p class="note">釣った魚を${C.TANKMAX}匹まで泳がせられます。タップすると出し入れします。</p><h3>水槽の中（${fi.length}/${C.TANKMAX}）</h3>${fi.length ? `<div class="grid">${fi.map((k, i) => `<button type="button" class="cell" data-a="tkout" data-i="${i}">${ic(k)}<span>${I[k].n}</span></button>`).join('')}</div>` : '<p>まだ何もいません。</p>'}<h3>持っている魚</h3>${L.length ? `<div class="grid">${L.map((k) => `<button type="button" class="cell" data-a="tkin" data-k="${k}">${ic(k)}<span class="n">${num(S.bag[k])}</span><span>${I[k].n}</span></button>`).join('')}</div>` : '<p>水辺で釣った魚を入れられます。</p>'}` }; };
+  A.tkin = (d) => { if (C.tankIn(G.S, tk, d.k)) { Snd.play('splash'); W3.sync(); G.refresh(); } else { Snd.play('no'); G.toast('いっぱいです'); } }; A.tkout = (d) => { if (C.tankOut(G.S, tk, +d.i)) { Snd.play('get'); W3.sync(); G.refresh(); } };
+
+  // ---------- 建物 ----------
+  let bo = null;
+  V.bld = ({ o }) => {
+    if (o) bo = o; o = bo; const S = G.S, b = C.base(o.k), sh = C.bldShop(o), ready = C.bldReady(o), t = C.town(S); let h = `<p>${C.BLD[b]}</p>${ready ? `<div class="req"><div class="foot"><span class="coin">${o.m ? `${ic('coin')}${num(o.m)}　` : ''}${Object.entries(o.gf || {}).map(([k, n]) => `${ic(k)}${n}`).join('　')}</span>${btn('受け取る', 'bget', {}, 'red')}</div></div>` : ''}`;
+    if (sh) { const n = C.stock(o), L = C.wares(S, o); h += `<h3>並べている品（${n}/${C.STMAX}）</h3>${n ? `<p class="note">およそ${G.time(C.pace(S))}に1つ売れます。町がにぎわうほど速くなります。閉じている間も売れます。</p><div class="grid">${Object.keys(o.st).map((k) => `<button type="button" class="cell" data-a="bback" data-k="${k}">${ic(k)}<span class="n">${o.st[k]}</span><span>${nm(k)}</span></button>`).join('')}</div><p class="note">タップすると、持ち物に戻します。</p>` : '<p>まだ何も並んでいません。</p>'}<h3>持ち物から並べる</h3>${L.length ? L.map((k) => `<div class="row">${ic(k)}<div class="t"><b>${nm(k)}</b><small>所持 ${num(S.bag[k])}・1つ ${num(C.baseP(S, k) * sh.r)}コイン</small></div><div class="btns" style="margin:0;justify-content:flex-end;max-width:130px">${btn('1つ', 'bput', { k, n: 1 }, 'alt', n >= C.STMAX)}${btn('10個', 'bput', { k, n: 10 }, 'blue', n >= C.STMAX)}</div></div>`).join('') : `<p>並べられる品を持っていません。</p>${b === 'b_cafe' ? btn('調理する', 'open', { s: 'cook' }, 'red') : ''}`}`; }
+    else if (b === 'b_shukai') h += btn('住人の希望を見る', 'open', { s: 'town' }, 'red'); else if (b === 'b_manabi') h += btn('熟練を見る', 'open', { s: 'skill' }, 'red'); else if (b === 'b_ie') h += `<p class="note">民家は${t.ids.b_ie}軒あります（4軒まで）。</p>`; else if (b === 'b_bokusha') h += `<p class="note">牧草の所持は${num(C.have(S, 'bokuso'))}です。餌が切れると、与えられません。</p>`;
+    return { t: I[b].n, b: h };
+  };
+  A.bget = () => { const g = C.takeBld(G.S, bo); Snd.play(g.coin ? 'coin' : 'get'); for (const k in g) G.gain(k, g[k]); G.hud(); G.refresh(); }; A.bput = (d) => { const n = C.putStock(G.S, bo, d.k, +d.n); Snd.play(n ? 'put' : 'no'); G.refresh(); }; A.bback = (d) => { C.backStock(G.S, bo, d.k); Snd.play('close'); G.refresh(); };
+
+  G.eaten = (k, e) => `${nm(k)}を食べました。${G.time(e.t)}のあいだ、足取りが軽くなり、${C.EATFX[e.k]}`;
+  G.fishLab = (id) => (G.S.fr[id] ? `・自己記録 ${G.S.fr[id]}cm` : ''); G.starsOf = best;
+})();
