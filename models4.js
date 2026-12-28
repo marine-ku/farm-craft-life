@@ -15,7 +15,7 @@
   const specks = (b, seed, n, cs, r, y) => { const R = prng(seed); for (let i = 0; i < n; i++) b.cyl(r * (0.5 + R() * 0.4), r * (0.8 + R() * 0.5), 0.02, R() * 0.86 - 0.43, y, R() * 0.86 - 0.43, cs[i % cs.length], { seg: 5, ry: R() * 3 }); };
   const curb = (c, n, w, h) => (b) => { for (let i = 0; i < n; i++) b.slab(w, 1 / n - 0.02, 0.5 - w / 2, 0, (i + 0.5) / n - 0.5, i % 2 ? c : tone(c, 0.94), { h }); };
   const FL = {
-    p_tsuchi: { c: (b) => { ground(b, '#d8b888'); specks(b, 3, 4, ['#c4a270', '#e2c698'], 0.05, 0.012); } },
+    p_tsuchi: { c: (b) => { ground(b, '#d8b888'); specks(b, 3, 4, ['#c4a270', '#e2c698'], 0.05, 0.012); }, e: (b) => { for (const [z, r, x] of [[-0.34, 0.24, 0.32], [0.02, 0.27, 0.27], [0.35, 0.22, 0.35]]) b.cyl(r * 0.96, r, 0.018, x, 0, z, '#d8b888', { seg: 14 }); } },
     p_ishi: { c: (b) => { ground(b, '#a9a79e'); [ST2, '#c0c4ca', '#bcc0c8', '#d9dce0'].forEach((c, i) => b.slab(0.45, 0.45, i % 2 ? 0.25 : -0.25, 0, i > 1 ? 0.25 : -0.25, c, { h: 0.042 })); } },
     p_renga: { c: (b) => brick(b, '#a5806c', ['#cf7a5a', '#d98a68', '#e09a78']) }, p_kiren: { c: (b) => brick(b, '#b09a70', ['#dcb870', '#e6c888', '#d2ac62']) }, p_kuro: { c: (b) => brick(b, '#3e4046', ['#5a5d66', '#676b74', '#50535c']) }, p_ajiro: { c: (b) => ajiro(b, '#9a7462', ['#c8704e', '#d6845f', '#bc6646']) },
     p_ki: { c: (b) => planks(b, ['#d8a468', '#c89058']) }, p_deck: { c: (b) => planks(b, ['#b98d62', '#c39a70', '#b08458'], 5) }, p_makura: { c: (b) => { ground(b, '#b9b4a6'); specks(b, 8, 7, ['#cfcabc', '#a29d90'], 0.045, 0.012); for (const z of [-0.25, 0.25]) b.slab(0.94, 0.27, 0, 0, z, z > 0 ? '#6e5238' : '#7a5c40', { h: 0.05 }); } },

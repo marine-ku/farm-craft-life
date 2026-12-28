@@ -4,7 +4,7 @@
   const { I, RMAP, FISH } = D, G = window.G, A = G.A, V = G.V, PI = Math.PI, { num, ic, nm, btn, cost } = G, { work, push, room, wood, need } = G.hw;
   const pic = (g, k, x, y, s, r = 0) => { g.save(); g.translate(x, y); g.rotate(r); g.drawImage(W3.icon(k), -s / 2, -s / 2, s, s); g.restore(); };
   const disc = (g, x, y, r, c, sy = 1) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * sy, 0, 0, 7); g.fill(); };
-  const word = (g, t, y = 60, c = '#3a4a42') => { g.font = '700 30px "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif'; g.textAlign = 'center'; g.fillStyle = c; g.fillText(t, 300, y); };
+  const word = (g, t, y = 60, c = '#3a4a42') => { g.font = '700 30px "Zen Maru Gothic","Hiragino Kaku Gothic ProN",sans-serif'; g.textAlign = 'center'; g.fillStyle = c; g.fillText(t, 300, y); };
 
   // ---------- 調理の手順 ----------
   const NAME = { cut: '切る', mix: '混ぜる', fry: '炒める', boil: '煮る', bake: '焼く', grill: '炙る', rice: '炊く', pour: '注ぐ' }, STAR = ['', 'まずまず', '上出来', '絶品'];

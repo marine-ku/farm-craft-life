@@ -38,7 +38,7 @@
       nm.getNormalMatrix(m); const P = g.attributes.position, Nn = g.attributes.normal, U = g.attributes.uv, b0 = L.p.length / 3; col.set(c); const c2 = o.c2 ? new T.Color(o.c2) : null, sh = o.sh == null ? 0.13 : o.sh; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, yh = (g.boundingBox.max.y - y0) || 1;
       for (let i = 0; i < P.count; i++) {
         tmp.fromBufferAttribute(P, i); const ty = Math.pow(Math.max(0, (tmp.y - y0) / yh), o.cp || 1); tmp.applyMatrix4(m); L.p.push(tmp.x, tmp.y, tmp.z); tmp.fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize(); L.n.push(tmp.x, tmp.y, tmp.z);
-        const k = this.l === 'g' ? 1 : 1 - sh + sh * 1.5 * (tmp.y * 0.5 + 0.5); if (c2) L.c.push((col.r + (c2.r - col.r) * ty) * k, (col.g + (c2.g - col.g) * ty) * k, (col.b + (c2.b - col.b) * ty) * k); else L.c.push(col.r * k, col.g * k, col.b * k);
+        const k = (this.l === 'g' ? 1 : 1 - sh + sh * 1.5 * (tmp.y * 0.5 + 0.5)) * (o.k ? o.k[i] : 1); if (c2) L.c.push((col.r + (c2.r - col.r) * ty) * k, (col.g + (c2.g - col.g) * ty) * k, (col.b + (c2.b - col.b) * ty) * k); else L.c.push(col.r * k, col.g * k, col.b * k);
         L.u.push(U ? U.getX(i) * (o.ur || 1) : 0, U ? U.getY(i) * (o.vr || o.ur || 1) : 0);
       }
       if (g.index) for (let i = 0; i < g.index.count; i++) L.i.push(b0 + g.index.getX(i)); else for (let i = 0; i < P.count; i++) L.i.push(b0 + i);

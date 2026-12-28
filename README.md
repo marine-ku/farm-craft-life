@@ -21,4 +21,4 @@
 
 ゲームの元のファイルは `marine-ku/Claude` の `farm-craft-life/` にあり、ここは書き出したものです。直し方は `CLAUDE.md` にあります。
 
-使っているライブラリ：three.js（MIT License）、文字：Zen Kaku Gothic New（Google Fonts）
+使っているライブラリ：three.js（MIT License）、文字：Zen Maru Gothic（Google Fonts）

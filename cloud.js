@@ -60,7 +60,7 @@
     return new Promise((ok, ng) => {
       const box = document.createElement('div');
       box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Googleでログイン');
-      box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:#000000a6;font:700 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
+      box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;background:#000000a6;font:700 16px/1.6 "Zen Maru Gothic","Hiragino Sans","Yu Gothic",sans-serif';
       const btn = 'display:block;width:100%;min-height:52px;margin-top:10px;border:0;border-radius:10px;font:inherit;cursor:pointer;';
       box.innerHTML = `<div style="width:min(340px,100%);padding:22px 20px;border-radius:16px;background:#fbf8f0;color:#2a3330;text-align:center"><p style="margin:0" aria-live="polite">ログインの準備をしています…</p><button type="button" disabled style="${btn}background:#e0632f;color:#fff;opacity:.45">Googleのログイン画面を開く</button><button type="button" style="${btn}background:#eee9dc;color:#2a3330">やめる</button></div>`;
       const say = box.querySelector('p'), [go, no] = box.querySelectorAll('button');
