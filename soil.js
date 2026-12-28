@@ -14,7 +14,7 @@
   const PAINT = 20, stock = (S, k) => (S.tint || {})[k] || [];
   function tint(S, o, c) { if (c === (o.tn == null ? -1 : o.tn)) return 'same'; if (c >= 0) { if (S.coin < PAINT) return 'コインが足りません'; S.coin -= PAINT; o.tn = c; } else delete o.tn; C.dirty(); return ''; }
   // 布や塗りの部分：柄と2色目はそのままに、地の色だけを変える
-  function recolor(S, o, c) { const a = o.k.split('|'); if (!PLACE[a[0]] || !PLACE[a[0]].fab) return '布や塗りの部分がありません'; if (+a[1] === c) return 'same'; if (S.coin < PAINT) return 'コインが足りません'; S.coin -= PAINT; a[1] = c; o.k = a.join('|'); C.dirty(); return ''; }
+  function recolor(S, o, c) { const a = o.k.split('|'); if (!PLACE[a[0]] || !PLACE[a[0]].fab) return '布や塗りの部分がありません'; if (C.patN(a[3]) === 98) return 'パッチワークの布は、色を塗れません'; if (+a[1] === c) return 'same'; if (S.coin < PAINT) return 'コインが足りません'; S.coin -= PAINT; a[1] = c; o.k = a.join('|'); C.dirty(); return ''; }
   C.hook.store.push((S, o) => { if (o.tn == null) return; const t = (S.tint = S.tint || {}); (t[o.k] = t[o.k] || []).push(o.tn); });
   C.hook.place.push((S, o) => { const L = stock(S, o.k); if (!L.length) return; while (L.length > C.raw(S, o.k) + 1) L.shift(); const c = L.pop(); if (!L.length) delete S.tint[o.k]; o.tn = c; });
 

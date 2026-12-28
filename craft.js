@@ -17,7 +17,7 @@
   function spin(S, id, n, m) { const r = RMAP[id]; if (!r) return null; m = m || spinMat(r); if (S.lv < r.lv || n < 1 || spinMax(S, r, m) < n) return null; take(S, m, r.ing[spinMat(r)] * n); const c = m.split('|')[1], k = c ? `${id}|${c}` : id, q = r.q * n + Math.floor(n / 3); give(S, k, q); worked(S, r, n, 'spin'); return { k, n: q, bonus: Math.floor(n / 3) }; }   // 色のついた毛は、そのままの色の糸になる
 
   // ---------- 染める ----------  同じ染液に重ねて漬けるほど濃くなる（4回まで）。色のついた物を染めると、下の色と重なる
-  const DEP = [0, 0.28, 0.54, 0.79, 1], dyeable = (k) => { const b = base(k), c = I[b].c; return isYarn(k) || isCloth(k) || (k.includes('|') && (c === 'wear' || !!(PLACE[b] && PLACE[b].fab))); };
+  const DEP = [0, 0.28, 0.54, 0.79, 1], dyeable = (k) => { const b = base(k), c = I[b].c; return isYarn(k) || (isCloth(k) && patN(k.split('|')[3]) !== 98) || (k.includes('|') && patN(k.split('|')[3]) !== 98 && (c === 'wear' || !!(PLACE[b] && PLACE[b].fab))); };
   const dipMax = (S, k) => (isYarn(k) || isCloth(k) ? Math.min(6, have(S, k)) : 1), bathQ = (n) => (n > 3 ? 2 : 1);   // 4つからは、染料が2回分いる
   function dipCol(c0, dyes, dep) { const m = C.mix(dyes), t = DEP[dep], a = C.hexLin(COLORS[c0].c), b = C.hexLin(COLORS[m].c); if (t === 1) return m; const v = a.map((x, i) => Math.exp((1 - t) * Math.log(Math.max(0.012, x)) + t * Math.log(Math.max(0.012, b[i])))), l = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2], q = C.lab(c0)[0] > 88 ? 1 : 1.5; return C.near(v.map((x) => Math.max(0.004, Math.min(1, l + (x - l) * q)))); }
   function setCol(k, part, c) { const a = k.split('|'); if (isYarn(k)) return `${a[0]}|${c}`; if (isCloth(k)) { if (!patN(a[3])) return `${a[0]}|${c}|${c}|0`; a[part] = c; return a.join('|'); } a[part] = c; return a.join('|'); }
@@ -54,7 +54,7 @@
   function zdec(z) { const b = []; for (const ch of z.slice(1)) { const v = Math.max(0, A64.indexOf(ch)); for (let j = 5; j >= 0; j--) b.push((v >> j) & 1); } b.length = 256; for (let i = 0; i < 256; i++) b[i] = b[i] || 0; return b; }
   const fromRows = (t) => zenc([...t.replace(/\|/g, '')].map((c) => c === '#'));
   const DESMAX = 24; function saveDes(S, n, z, i) { const o = { n: (n || '自作の図案').slice(0, 10), z }; if (i != null && S.des[i]) S.des[i] = o; else if (S.des.length >= DESMAX) return false; else S.des.push(o); return true; }
-  const patName = (S, p) => { if (patN(p) !== 99) return PATTERNS[+p || 0].n; const d = S.des.find((x) => x.z === p); return d ? d.n : '図案'; };
+  const patName = (S, p) => { if (patN(p) === 98) return 'パッチワーク'; if (patN(p) !== 99) return PATTERNS[+p || 0].n; const d = S.des.find((x) => x.z === p); return d ? d.n : '図案'; };
 
   // ---------- 四季の市 ----------
   const evId = (S) => (C.real(S) ? `${new Date().getFullYear()}-${C.season(S)}` : `${Math.floor(S.day / 28)}-${C.season(S)}`), evOpen = (S) => S.lv >= 3;
