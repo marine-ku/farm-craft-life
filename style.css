@@ -129,3 +129,4 @@ label.f{display:block;font-weight:700;margin-bottom:10px;font-size:14px}
 .bigic canvas{width:110px;height:110px;margin:0 auto}
 .ver{margin:12px 0 0;color:#fff;font-size:13px;text-shadow:0 1px 6px #0f4668}#title .alt[data-a=account]{display:block;margin:12px auto 0}.keep{background:var(--soft);border-radius:12px;padding:12px;margin-top:10px}.keep p{margin:4px 0 8px}
 .keep .btn.alt{background:var(--card)}.btn+.note{margin-top:12px}
+.find{display:flex;gap:6px;align-items:center;margin-bottom:10px}.find input{flex:1;min-width:0}.find .btn{flex:none;padding:0 11px}.cell[hidden]{display:none}.cell .worn.fav{background:#c98a1a}.row .t b small{display:inline;margin-left:8px}

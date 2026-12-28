@@ -72,7 +72,7 @@
   // ---------- はじめの状態 ----------
   function fresh() {
     const S = {
-      v: 1, at: 0, coin: 200, lv: 1, xp: 0, bag: { s_kabu: 4, s_bokuso: 4, 'w_shirt|1|46|0': 1, 'w_zubon|25|1|0': 1, 'w_kutsu|37|1|0': 1 }, isl: [], room: [], uid: 1, px: 39.5, pz: 37, clock: 480, day: 0, wea: 'sun', tools: { jouro: 0, kama: 0, ono: 0, tsuru: 0, sao: 0, ami: 0 },
+      v: 1, at: 0, coin: 200, lv: 1, xp: 0, bag: { s_kabu: 4, s_bokuso: 4, 'w_shirt|1|46|0': 1, 'w_zubon|25|1|0': 1, 'w_kutsu|37|1|0': 1 }, isl: [], room: [], rooms: {}, rm: 0, fav: {}, uid: 1, px: 39.5, pz: 37, clock: 480, day: 0, wea: 'sun', tools: { jouro: 0, kama: 0, ono: 0, tsuru: 0, sao: 0, ami: 0 },
       look: { skin: 1, hair: 0, hc: 0, eye: 0, ec: 0, mouth: 0, cheek: 0 }, wear: { top: 'w_shirt|1|46|0', bottom: 'w_zubon|25|1|0', shoes: 'w_kutsu|37|1|0' }, name: 'あなた', land: '雲居島',
       fr: {}, fd: {}, req: [], reqT: 0, reqN: 0, qi: 0, qb: {}, st: {}, dex: {}, col: {}, reg: { home: 1, plaza: 1 }, house: { lv: 0, roof: 26, wall: 1, floor: 0, wp: 0 }, tut: {}, shopDay: -1, shopW: [], dexR: {}, set: { sound: 1, music: 1, q: 2, time: 0 }, folk: {}, slots: {}, fits: [],
       v2: 1, v3: 1, v4: 1, ck: {}, fr: {}, eat: null, bait: '', des: [], town: { w: [], n: 0 }, ev: null, vis: null, sk: {}, mk: {}, hot: null, prj: {}, com: [], comN: 0, rep: 0, cult: {}, beds: [], fair: {}, med: [], ship: null, ep: {}, rec: {}, title: '', rd: ''
@@ -108,14 +108,14 @@
   const canStep = (S, x, z, X, Z) => { if (!grid(S).e.size) return true; const mx = (x + X + 1) / 2, mz = (z + Z + 1) / 2; return Math.abs(rise(S, mx, mz, x, z) - rise(S, mx, mz, X, Z)) < 0.2; };   // となりのマスへ、段差なしで移れるか
   const deck = (S, x, z) => { const g = grid(S), i = Math.floor(z) * N + Math.floor(x), o = g.o.get(i); return rise(S, x, z) + (o && def(o.k).over === 1 ? 0.13 : tile(Math.floor(x), Math.floor(z)) === 3 ? 0.08 : 0); };   // 足もとの高さ（橋と高台）
   const onRoad = (S, x, z) => { const f = grid(S).f.get(Math.floor(z) * N + Math.floor(x)); return !!f && !!def(f.k).road; };
-  const roomSize = (S) => [6, 8, 10, 12][S.house.lv];
-  function roomBlocked(S, x, z) { const n = roomSize(S); if (x < 0 || z < 0 || x >= n || z >= n) return true; for (const o of S.room) { const d = def(o.k); if (d.pass || d.floor || d.a === 'wall') continue; const [w, h] = size(o); if (x >= o.x && x < o.x + w && z >= o.z && z < o.z + h) return true; } return false; }
+  const roomSize = (S, i = S.rm) => (i ? 6 + 2 * S.rooms[i].lv : [6, 8, 10, 12][S.house.lv]), here = (S) => S.room.filter((o) => (o.f || 0) === (S.rm || 0));   // here：いま居る部屋の物
+  function roomBlocked(S, x, z) { const n = roomSize(S); if (x < 0 || z < 0 || x >= n || z >= n) return true; for (const o of S.room) { if ((o.f || 0) !== (S.rm || 0)) continue; const d = def(o.k); if (d.pass || d.floor || d.a === 'wall') continue; const [w, h] = size(o); if (x >= o.x && x < o.x + w && z >= o.z && z < o.z + h) return true; } return false; }
   // 置けるか（self は動かしている物）
   function canPut(S, where, k, x, z, r, self) {
     const d = def(k); if (!d) return '置けない物です'; const [w, h] = r % 2 ? [d.d, d.w] : [d.w, d.d];
     if (where === 'room') {
-      if (d.a === 'out' || d.base || (d.floor && d.a === 'floor')) return '部屋には置けません'; const n = roomSize(S); if (d.a === 'wall' && !(r === 0 ? z === 0 : r === 3 ? x === 0 : r === 1 && x + w === n)) return '壁ぎわに置いてください'; if (x < 0 || z < 0 || x + w > n || z + h > n) return '部屋からはみ出します';
-      for (const o of S.room) { if (o === self) continue; const e = def(o.k); if (!!e.floor !== !!d.floor || (e.a === 'wall') !== (d.a === 'wall')) continue; if ((d.small && e.top) || (d.top && e.small)) continue; const [ow, oh] = size(o); if (x < o.x + ow && x + w > o.x && z < o.z + oh && z + h > o.z) return 'ほかの物と重なります'; } return '';
+      if (d.a === 'out' || d.base || (d.floor && d.a === 'floor')) return '部屋には置けません'; const n = roomSize(S); if (d.a === 'wall' && !(r === 0 ? z === 0 : r === 3 ? x === 0 : r === 1 && x + w === n)) return '壁ぎわに置いてください'; if (x < 0 || z < 0 || x + w > n || z + h > n) return '部屋からはみ出します'; if (!d.floor && (d.a !== 'wall' || !r) && C.atDoor(S, x, z, w)) return '戸口の前はふさげません';
+      for (const o of here(S)) { if (o === self) continue; const e = def(o.k); if (!!e.floor !== !!d.floor || (e.a === 'wall') !== (d.a === 'wall')) continue; if ((d.small && e.top) || (d.top && e.small)) continue; const [ow, oh] = size(o); if (x < o.x + ow && x + w > o.x && z < o.z + oh && z + h > o.z) return 'ほかの物と重なります'; } return '';
     }
     if (d.a === 'in' || d.a === 'rug' || d.a === 'wall') return 'これは部屋に置く物です';
     const g = grid(S), L0 = lvl(S, x, z);
@@ -132,7 +132,7 @@
 
   // 壁の品を、いちばん近い壁に合わせる -> [x, z, 向き]
   function wallAt(S, k, X, Z) { const n = roomSize(S), w = def(k).w, c = (v) => Math.max(0, Math.min(n - w, v - Math.floor((w - 1) / 2))), dl = X, dr = n - 1 - X; return Z <= dl && Z <= dr ? [c(X), 0, 0] : dl <= dr ? [0, c(Z), 3] : [n - 1, c(Z), 1]; }
-  const under = (S, o) => S.room.find((e) => { if (e === o || !def(e.k).top) return false; const [w, h] = size(e); return o.x >= e.x && o.x < e.x + w && o.z >= e.z && o.z < e.z + h; });   // 小物の下にある台
+  const under = (S, o) => S.room.find((e) => { if (e === o || (e.f || 0) !== (o.f || 0) || !def(e.k).top) return false; const [w, h] = size(e); return o.x >= e.x && o.x < e.x + w && o.z >= e.z && o.z < e.z + h; });   // 小物の下にある台
   const topAt = (S, o) => { if (!def(o.k).small || !S.room.includes(o)) return 0; const e = under(S, o); return e ? def(e.k).top : 0; };
 
   // ---------- 持ちもの・記録 ----------
@@ -341,7 +341,7 @@
   function dailyWear(S) { if (S.shopDay !== S.day || !S.shopW.length) { S.shopDay = S.day; const l = Object.values(WEAR).filter((w) => w.lv <= S.lv + 4 && !/kumo|oukan|shizuku|_wa$|hanamimi|tama$|kago/.test(w.id)); S.shopW = []; for (let i = 0; i < 6; i++) { const w = pick(l); S.shopW.push([w.id + '|' + rnd(0, COLORS.length - 1) + '|' + rnd(0, COLORS.length - 1) + '|' + (Math.random() < 0.4 ? rnd(1, 6) : 0), Math.round(I[w.id].p * 2.6 + 80)]); } } return S.shopW; }
 
   // ---------- 庭づくり ----------
-  function place(S, where, k, x, z, r) { const e = canPut(S, where, k, x, z, r); if (e) return e; if (!take(S, k)) return 'もう持っていません'; const o = { i: S.uid++, k, x, z, r }; S[where].push(o); for (const h of hook.place) h(S, o); dirty(); log(S, 'put:' + base(k)); if (where === 'room') log(S, 'furnput'); return o; }
+  function place(S, where, k, x, z, r) { const e = canPut(S, where, k, x, z, r); if (e) return e; if (!take(S, k)) return 'もう持っていません'; const o = { i: S.uid++, k, x, z, r }; if (where === 'room' && S.rm) o.f = S.rm; S[where].push(o); for (const h of hook.place) h(S, o); dirty(); log(S, 'put:' + base(k)); if (where === 'room') log(S, 'furnput'); return o; }
   const pinned = (S, o) => { if (!def(o.k).base) return ''; const q = grid(S).o.get(o.z * N + o.x); return q && Math.max(...size(q)) > 1 ? '上にある大きな物を、先に動かしてください' : ''; };
   function move(S, where, o, x, z, r) { const e = (x === o.x && z === o.z ? '' : pinned(S, o)) || canPut(S, where, o.k, x, z, r, o); if (e) return e; if (where === 'room' && def(o.k).top && r === o.r) for (const q of S.room.filter((a) => def(a.k).small && under(S, a) === o)) { q.x += x - o.x; q.z += z - o.z; } o.x = x; o.z = z; o.r = r; dirty(); return ''; }
   function store(S, where, o) { if (o.k === 'home') return '家は片づけられません'; if (def(o.k).kind === 'wild') return '自然の物は、しまえません'; if (o.q && o.q.length) return 'まだ作業中です'; const pin = where === 'isl' && pinned(S, o); if (pin) return pin; if (o.done && o.done.length) collect(S, o); if (o.fi) { for (const k of o.fi) give(S, k, 1, 1); delete o.fi; } if (o.st) { for (const k in o.st) give(S, k, o.st[k], 1); delete o.st; } S[where].splice(S[where].indexOf(o), 1); S.bag[o.k] = have(S, o.k) + 1; for (const h of hook.store) h(S, o); dirty(); return ''; }
@@ -349,7 +349,6 @@
   const HOUSE = [{ coin: 1500, ita: 10 }, { coin: 8000, ita: 20, renga: 12 }, { coin: 30000, ita: 40, renga: 30, glass: 10, kinita: 2 }];
   const canPay = (S, c) => Object.keys(c).every((k) => (k === 'coin' ? S.coin >= c[k] : have(S, k) >= c[k]));
   function pay(S, c) { if (!canPay(S, c)) return false; for (const k in c) if (k === 'coin') S.coin -= c[k]; else take(S, k, c[k]); return true; }
-  function upHouse(S) { const c = HOUSE[S.house.lv]; if (!c || !pay(S, c)) return false; S.house.lv++; log(S, 'house'); gainXp(S, 100 * S.house.lv); return true; }
   function upTool(S, t) { const c = TOOLS[t].up[S.tools[t]]; if (!c || !pay(S, c)) return false; S.tools[t]++; gainXp(S, 40 * S.tools[t]); return true; }
   function upSlot(S, k) { const c = slotCost(S, k); if (!c || S.coin < c) return false; S.coin -= c; S.slots[k] = (S.slots[k] || 0) + 1; return true; }
   function openRegion(S, id) { const r = REGIONS.find((x) => x.id === id); if (S.reg[id]) return ''; if (S.lv < r.lv) return `レベル${r.lv}になると道を開けます`; if (S.coin < r.cost) return 'コインが足りません'; S.coin -= r.cost; S.reg[id] = 1; log(S, 'region:' + id); dirty(); spawnNature(S, 1); gainXp(S, 60 + r.lv * 20); emit('region', id); return ''; }
@@ -394,6 +393,6 @@
     if (!best) return null; const out = []; let k = id(best[0], best[1]); while (k !== -1 && k != null) { out.push([(k % n) + 0.5, Math.floor(k / n) + 0.5]); k = from.get(k); } out.reverse(); out.reached = bd === -1; return out;
   }
 
-  const C = { hexLin, near, patN, stR, newCol: (id) => NEWCOL[id] || '1|0|0', hook, rnd, pick, emit: (a, b) => emit(a, b), prj, skLv, skUp, SKN, STSK, SKC, real, setTime, setNow: (f) => { now = f; }, fxOn, fam, FAM, hot, quote, baseP, flowerP, FKEY, makeT, useIng, friend, LVMAX, dstr, lab: (i) => CLAB[i], N, WET, MIN, FIXED, BRIDGES, POOLS, wet, height, tile, tileK, regionAt, riverX, inMap, base, item, def, size, fresh, fix, grid, gridVer, HI, lvl, stairBase, rise, canStep, deck, onRoad, dirty, openAt, blocked, roomSize, roomBlocked, canPut, wallAt, topAt, have, raw, WOOL, give, take, log, need, gainXp, unlocks, season, dayIn, festival, isNight, tick, grow, sleep, canSleep, away, newDay, fieldAt, ripe, sow, water, harvest, uproot, fruitReady, FMAX, treeAge, treeQ, pickTree, extra, gather, slots, slotCost, recipesOf, ingHave, canMake, make, collect, newKey, mix, dyeItem, patItem, obtainable, addReq, reqOk, doReq, skipReq, reqMax, folkHere, frLv, FRL, talk, gift, buyable, shopCat, LIMIT, owned, buy, sell, sellP, dailyWear, place, move, store, putBack, HOUSE, canPay, pay, upHouse, upTool, upSlot, openRegion, pickFish, pickBug, caught, goalNow, quest, questDone, claimQuest, dexRewards, claimDex, dexCount, DEXC, path, connected, REACH, on: (f) => { emit = f; } };
+  const C = { hexLin, near, patN, stR, newCol: (id) => NEWCOL[id] || '1|0|0', hook, rnd, pick, emit: (a, b) => emit(a, b), prj, skLv, skUp, SKN, STSK, SKC, real, setTime, setNow: (f) => { now = f; }, fxOn, fam, FAM, hot, quote, press, baseP, flowerP, FKEY, makeT, useIng, friend, LVMAX, dstr, lab: (i) => CLAB[i], N, WET, MIN, FIXED, BRIDGES, POOLS, wet, height, tile, tileK, regionAt, riverX, inMap, base, item, def, size, fresh, fix, grid, gridVer, HI, lvl, stairBase, rise, canStep, deck, onRoad, dirty, openAt, blocked, roomSize, here, roomBlocked, canPut, wallAt, topAt, have, raw, WOOL, give, take, log, need, gainXp, unlocks, season, dayIn, festival, isNight, tick, grow, sleep, canSleep, away, newDay, fieldAt, ripe, sow, water, harvest, uproot, fruitReady, FMAX, treeAge, treeQ, pickTree, extra, gather, slots, slotCost, recipesOf, ingHave, canMake, make, collect, newKey, mix, dyeItem, patItem, obtainable, addReq, reqOk, doReq, skipReq, reqMax, folkHere, frLv, FRL, talk, gift, buyable, shopCat, LIMIT, owned, buy, sell, sellP, dailyWear, place, move, store, putBack, HOUSE, canPay, pay, upTool, upSlot, openRegion, pickFish, pickBug, caught, goalNow, quest, questDone, claimQuest, dexRewards, claimDex, dexCount, DEXC, path, connected, REACH, on: (f) => { emit = f; } };
   if (typeof module !== 'undefined') module.exports = C; else window.C = C;
 })();
